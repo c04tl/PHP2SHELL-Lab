@@ -1,0 +1,35 @@
+name: php2shell-lab
+
+x-web: &web
+  restart: "no"
+  networks: [lab]
+  volumes:
+    - ./app:/var/www/html:ro
+    - ./config/lab.ini:/usr/local/etc/php/conf.d/zz-lab.ini:ro
+  security_opt:
+    - no-new-privileges:true
+  mem_limit: 256m
+  cpus: 0.5
+  pids_limit: 100
+  healthcheck:
+    test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1/') === false ? 1 : 0);"]
+    interval: 10s
+    timeout: 5s
+    retries: 3
+    start_period: 15s
+  logging:
+    driver: json-file
+    options:
+      max-size: "5m"
+      max-file: "2"
+
+services:
+  vulnerable:
+    <<: *web
+    image: php:8.4.26-apache-bookworm
+    ports:
+      - "127.0.0.1:8081:80"
+
+networks:
+  lab:
+    internal: true
